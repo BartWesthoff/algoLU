@@ -46,12 +46,6 @@ class Sudoku():
         :param grid: A 2D numpy array that contains the digits for the grid.
         :type grid: ndarray[(Any, Any), int]
         """
-        if not isinstance(grid, np.ndarray):
-            raise ValueError("Grid must be a 2D numpy array")
-
-        if grid.shape != (self.size, self.size):
-            raise ValueError("Grid size does not match Sudoku size")
-
         self.grid = grid
         self.size = grid.shape[0]
 
@@ -163,114 +157,9 @@ class Sudoku():
         :rtype: Boolean
         """
         for i in range(self.size):
-            if self.is_set_correct(self.get_row(i)) and self.is_set_correct(self.get_col(i)) and self.is_set_correct(self.get_box(i)):
-                return True
-        return False
-
-############ CODE BLOCK 14 ################
-    def step(self, row=0, col=0, backtracking=False):
-        """
-        This is a recursive method that completes one step in the exhaustive search algorithm.
-        A step should contain at least, filling in one number in the sudoku and calling "next_step" to go to the next step.
-        If the current number for this step does not give a correct solution another number should be tried 
-        and if no numbers work the previous step should be adjusted.
-        
-        Hint 1: Numbers, that are already filled in should not be overwritten.
-        Hint 2: Think about a base case.
-    
-        :param col: The current column index.
-        :type col: int
-        :param row: The current row index.
-        :type row: int
-        :param backtracking: This determines if backtracking is used. For now, this can be ignored. It defaults to False.
-        :type backtracking: boolean, optional
-        :return: This method returns if a correct solution can be found using this step.
-        :rtype: boolean
-        """
-        if not self.check_cell(row, col):
-            return False
-
-        # Try all possible values for the current cell
-        for value in range(1, self.size + 1):
-            self.grid[row][col] = value
-            # Check if the current cell is a valid solution
-            if self.check_cell(row, col):
-                # If the current cell is a valid solution, move to the next cell
-                return self.next_step(row, col)
-            # If the current cell is not a valid solution, try the next value
-            self.grid[row][col] = 0
-
-    def next_step(self, row, col):
-        """
-        This method calculates the next step in the recursive exhaustive search algorithm.
-        This method should only determine which cell should be filled in next.
-        
-        :param col: The current column index.
-        :type col: int
-        :param row: The current row index.
-        :type row: int
-        :param backtracking: This determines if backtracking is used. For now, this can be ignored. It defaults to False.
-        :type backtracking: boolean, optional
-        :return: This method returns if a correct solution can be found using this next step.
-        :rtype: boolean
-        """
-        if self.grid[row][col] != 0:
-            return True
-
-        # Try all possible values for the current cell
-        for value in range(1, self.size + 1):
-            self.grid[row][col] = value
-            # Check if the current cell is a valid solution
-            if self.check_cell(row, col):
-                # If the current cell is a valid solution, move to the next cell
-                return self.step(row, col + 1)
-            # If the current cell is not a valid solution, try the next value
-            self.grid[row][col] = 0
-
-        # If no valid solution is found, backtrack
-        return False
-    
-    def clean_up(self, row, col):
-        """
-        This method cleans up the current cell if no solution can be found for this cell.
-        
-        :param col: The current column index.
-        :type col: int
-        :param row: The current row index.
-        :type row: int
-        :return: This method returns if a correct solution can be found using this next step.
-        :rtype: boolean
-        """
-        if self.grid[row][col] != 0:
-            return
-
-        # Try all possible values for the current cell
-        for value in range(1, self.size + 1):
-            self.grid[row][col] = value
-            # Check if the current cell is a valid solution
-            if self.check_cell(row, col):
-                # If the current cell is a valid solution, move to the next cell
-                return self.step(row, col + 1)
-            # If the current cell is not a valid solution, try the next value
-            self.grid[row][col] = 0
-
-        # If no valid solution is found, backtrack
-        return False
-    
-    def solve(self, backtracking=False):
-        """
-        Solve the sudoku using recursive exhaustive search.
-        This is done by calling the "step" method, which does one recursive step.
-        This can be visualized as a process tree, where "step" completes the functionality of of node.
-        
-        This method is already implemented and you do not have to do anything here.
-
-        :param backtracking: This determines if backtracking is used. For now, this can be ignored. It defaults to False.
-        :type backtracking: boolean, optional
-        :return: This method returns if a correct solution for the whole sudoku was found.
-        :rtype: boolean
-        """
-        return self.step(backtracking=backtracking)
+            if not self.is_set_correct(self.get_row(i)) or not self.is_set_correct(self.get_col(i)) or not self.is_set_correct(self.get_box(i)):
+                return False
+        return True
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
