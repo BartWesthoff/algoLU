@@ -162,6 +162,25 @@ class Sudoku():
         return True
 
 ############ CODE BLOCK 14 ################
+    def next_location(self, row, col):
+        """
+        Returns the coordinates of the next location in the sudoku grid.
+
+        Parameters:
+            row (int): Current row index.
+            col (int): Current column index.
+            n (int): Size of the sudoku grid (n x n).
+
+        Returns:
+            tuple: Coordinates of the next location (row, col).
+        """
+        next_col = (col + 1) % self.size
+        next_row = row + (1 if next_col == 0 else 0)
+        return next_row, next_col
+
+    def end_of_sudoku(self, row, col):
+        return (row == self.size - 1 and col == self.size - 1)
+
     def step(self, row=0, col=0, backtracking=False):
         """
         This is a recursive method that completes one step in the exhaustive search algorithm.
@@ -184,22 +203,36 @@ class Sudoku():
         :return: This method returns if a correct solution can be found using this step.
         :rtype: boolean
         """
-        if not self.check_cell(row, col):
-            return False
-
-        if col == self.size - 1:
-            if row == self.size - 1:
-                return True
-            return self.step(row + 1, 0, backtracking=backtracking)
-        return self.step(row, col + 1, backtracking=backtracking)
-
+        # print(f"step at {row}, {col} , with value {self.grid[row][col]}")
+        if self.end_of_sudoku(row,col) and self.grid[row][col] != 0:
+            return True
+        
+        # If the cell is already filled, move to the next cell.
+        if self.grid[row][col] != 0:
+            return self.step(*self.next_location(row, col), backtracking)
+        
+        # Try filling the cell with numbers from 1 to size.
+        for num in range(1, self.size+1):
+            old_number = self.grid[row][col]
+            self.grid[row][col] = num
+            if self.check_cell(row, col):
+                # If the current number is valid, fill the cell with the number.
+                self.grid[row][col] = num
+                if self.end_of_sudoku(row, col) or self.step(*self.next_location(row, col), backtracking):
+                    return True
+                
+                # Backtrack if the current configuration doesn't lead to a solution.
+                self.grid[row][col] = 0  # Reset the cell if the current number doesn't work.
+            else:
+                self.grid[row][col] = old_number
+        # If no number works for the current cell, return False.
+        return False
+        
     def next_step(self, row, col, backtracking):
         """
         This method calculates the next step in the recursive exhaustive search algorithm.
         This method should only determine which cell should be filled in next.
-
         This method should work for both backtracking and exhaustive search.
-        
         :param col: The current column index.
         :type col: int
         :param row: The current row index.
@@ -208,29 +241,13 @@ class Sudoku():
         :type backtracking: boolean, optional
         :return: This method returns if a correct solution can be found using this next step.
         :rtype: boolean
-        """
-        if self.grid[row][col] != 0:
-            return True
-
-        # Try all possible values for the current cell
-        for value in range(1, self.size + 1):
-            self.grid[row][col] = value
-            # Check if the current cell is a valid solution
-            if self.check_cell(row, col):
-                # If the current cell is a valid solution, move to the next cell
-                return self.step(row, col + 1, backtracking=backtracking)
-            # If the current cell is not a valid solution, try the next value
-            self.grid[row][col] = 0
-
-        # If no valid solution is found, backtrack
-        return False
+        """     
+        raise NotImplementedError("Please complete this method")
     
     def clean_up(self, row, col):
         """
         This method cleans up the current cell if no solution can be found for this cell.
-
         This method should work for both backtracking and exhaustive search.
-        
         :param col: The current column index.
         :type col: int
         :param row: The current row index.
@@ -238,21 +255,8 @@ class Sudoku():
         :return: This method returns if a correct solution can be found using this next step.
         :rtype: boolean
         """
-        if self.grid[row][col] != 0:
-            return
-
-        # Try all possible values for the current cell
-        for value in range(1, self.size + 1):
-            self.grid[row][col] = value
-            # Check if the current cell is a valid solution
-            if self.check_cell(row, col):
-                # If the current cell is a valid solution, move to the next cell
-                return self.step(row, col + 1)
-            # If the current cell is not a valid solution, try the next value
-            self.grid[row][col] = 0
-
-        # If no valid solution is found, backtrack
-        return False
+        raise NotImplementedError("Please complete this method")
+        
     
     def solve(self, backtracking=False):
         """
