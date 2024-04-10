@@ -178,29 +178,6 @@ class Sudoku():
         next_row = row + (1 if next_col == 0 else 0)
         return next_row, next_col
 
-    def previous_location(self, row, col):
-        previous_col = (col - 1) % self.size
-        previous_row = row - (1 if previous_col == self.size - 1 else 0)
-        return previous_row, previous_col
-
-    
-    def next_zero_location(self, row, col):
-        """
-        Returns the coordinates of the next empty cell in the sudoku grid.
-
-        Parameters:
-            row (int): Current row index.
-            col (int): Current column index.
-            n (int): Size of the sudoku grid (n x n).
-
-        Returns:
-            tuple: Coordinates of the next empty cell (row, col).
-        """
-        while self.grid[row][col] != 0:
-            row, col = self.next_location(row, col)
-        return row, col
-
-
     def end_of_sudoku(self, row, col):
         return (row == self.size - 1 and col == self.size - 1)
 
@@ -226,36 +203,35 @@ class Sudoku():
         :return: This method returns if a correct solution can be found using this step.
         :rtype: boolean
         """
-        begin_row, begin_col = row, col
-        if row == self.size -1 and self.grid[row][col] != 0:
+        # print(f"step at {row}, {col} , with value {self.grid[row][col]}")
+        if self.end_of_sudoku(row,col) and self.grid[row][col] != 0:
             return True
         
-        elif col == self.size -1 and self.grid[row][col] != 0:
-            return self.step(row + 1, 0, backtracking)
+        # If the cell is already filled, move to the next cell.
+        if self.grid[row][col] != 0:
+            return self.step(*self.next_location(row, col), backtracking)
         
-        elif self.grid[row][col] != 0:
-            return self.step(row, col + 1, backtracking)
-        
-        else:
-            for i in range(1, self.size + 1):
-                self.grid[row][col] = i
-                if self.check_cell(row, col):
-                    if self.end_of_sudoku(row, col):
-                        return True
-                    else:
-                        next_zero_row, next_zero_col = self.next_zero_location(row, col)
-                        if self.step(next_zero_row, next_zero_col, backtracking):
-                            return True
-            if backtracking:
-                self.grid[row][col] = 0
-            
+        # Try filling the cell with numbers from 1 to size.
+        for num in range(1, self.size+1):
+            old_number = self.grid[row][col]
+            self.grid[row][col] = num
+            if self.check_cell(row, col):
+                # If the current number is valid, fill the cell with the number.
+                self.grid[row][col] = num
+                
+                # Recursively call step for the next cell.
+                if self.end_of_sudoku(row, col) or self.step(*self.next_location(row, col), backtracking):
+                    return True
+                
+                # Backtrack if the current configuration doesn't lead to a solution.
+                self.grid[row][col] = 0  # Reset the cell if the current number doesn't work.
+            else:
+                self.grid[row][col] = old_number
+        if backtracking:
             return False
-
-
-
+        # If no number works for the current cell, return False.
+        return False
         
-
-
     def next_step(self, row, col, backtracking):
         """
         This method calculates the next step in the recursive exhaustive search algorithm.
@@ -270,8 +246,7 @@ class Sudoku():
         :return: This method returns if a correct solution can be found using this next step.
         :rtype: boolean
         """     
-        next_zero_row, next_zero_col = self.next_zero_location(row, col)
-        return self.step(next_zero_row, next_zero_col, backtracking)
+        raise NotImplementedError("Please complete this method")
     
     def clean_up(self, row, col):
         """
@@ -284,13 +259,7 @@ class Sudoku():
         :return: This method returns if a correct solution can be found using this next step.
         :rtype: boolean
         """
-        # check if solution can be found
-        print(row, col)
-        if not self.check_cell(row, col):
-            self.grid[row][col] = 0
-        
-        next_row, next_col = self.next_location(row, col)
-        return self.check_sudoku()
+        raise NotImplementedError("Please complete this method")
         
     
     def solve(self, backtracking=False):
