@@ -314,7 +314,41 @@ class SolveFastestPath():
         """
         self.destination = destination
         self.graph = graph
-        raise NotImplementedError("Please complete this method")
+        self.visited = set()  # Set to keep track of visited nodes
+        self.path = []  # List to store the current path being explored
+        self.shortest_path = None
+        self.shortest_cost = float('inf')
+        self.dfs(source,0)
+        return self.visited, self.min_cost
+
+
+    def dfs(self, node, cost):
+        """
+        Depth-first search algorithm to find the shortest path.
+        """
+        # Add the current node to the path and mark it as visited
+        self.path.append(node)
+        self.visited.add(node)
+        # If the current node is the destination
+        if node == self.destination:
+            # Check if this path has a lower cost than the current shortest path
+            if cost < self.shortest_cost:
+                self.shortest_path = self.path.copy()
+                self.shortest_cost = cost
+            # Backtrack by removing the current node from the path and mark it as not visited
+            self.path.pop()
+            self.visited.remove(node)
+            return
+
+        # Explore neighboring nodes using split_graph
+        neighbors = self.graph.split_graph(node)
+        for neighbor, weight in neighbors:
+            if neighbor not in self.visited:
+                self.dfs(neighbor, cost + weight)
+
+        # Backtrack by removing the current node from the path and mark it as not visited
+        self.path.pop()
+        self.visited.remove(node)
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
