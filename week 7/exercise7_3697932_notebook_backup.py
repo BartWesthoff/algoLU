@@ -108,8 +108,8 @@ class BinarySearch():
         """
         self.list = list_
         self.value = value
-        raise NotImplementedError("Please complete this method")
-    
+        return self.step(0, len(list_))
+
     def step(self, min_index, max_index):
         """
         This is one step in the binary search algorithm.
@@ -123,14 +123,27 @@ class BinarySearch():
         :return: index of the found value.
         :rtype: int
         """
-        raise NotImplementedError("Please complete this method")
+        # think about index out of range
+        if min_index > max_index or min_index < 0 or (max_index >= len(self.list) and min_index >= len(self.list)):
+            return None
+        
+        middle = (min_index + max_index) // 2
+        
+        if self.list[middle] == self.value:
+            return middle
+        elif self.list[middle] < self.value:
+            return self.step(middle + 1, max_index)
+        else:
+            return self.step(min_index, middle - 1)
 
 ############ CODE BLOCK 40 ################
 def gcd(a, b):
     """
     This function calculates the greatest common divisor of a and b.
     """
-    raise NotImplementedError("Please complete this method")
+    if b == 0:
+        return a
+    return gcd(b, a % b)
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
