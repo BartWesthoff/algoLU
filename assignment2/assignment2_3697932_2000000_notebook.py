@@ -69,7 +69,7 @@ class FloodFillSolver():
         current_node = self.destination
         while current_node is not None:
             path.append(current_node)
-            current_node = self.history.get(current_node)  # Safe access to potentially non-existent keys
+            current_node = self.history.get(current_node)  
         path.reverse()
         return path, len(path) - 1     
     
@@ -80,7 +80,7 @@ class FloodFillSolver():
         It does not have any inputs nor outputs. 
         Hint, use object attributes to store results.
         """
-        while self.queue:
+        while self.queue: # While there are still nodes to visit, in the beginning only the source node
             current_node = self.queue.popleft()
             if current_node == self.destination:
                 return
@@ -180,7 +180,7 @@ class Graph(GraphBluePrint):
             # use adjecency_list_add_node to add the node to the adjacency list
             coordinate = queue.popleft()
             actions = self.neighbour_coordinates(coordinate)
-            self.adjacency_list_add_node(coordinate, actions)
+            self.adjacency_list_add_node(coordinate, set())
             for action in actions:
                 if action not in history:
                     history.add(action)
@@ -212,10 +212,7 @@ class Graph(GraphBluePrint):
             print(f"for {coordinate} is_junction {is_junction}")
         if is_junction:
            self.adjacency_list[coordinate] = actions
-    
-
-        
-                           
+                     
     def neighbour_coordinates(self, coordinate):
         """
         This method returns the next possible actions and is part of the breadth-first search algorithm.
@@ -310,10 +307,12 @@ class Graph(GraphBluePrint):
         """
         for node in self.adjacency_list:
             # use find_next_node_in_adjacency_list to find the next node in the adjacency list
-            for direction in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+            x, y = node
+            directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            for direction in directions:
                 next_node, distance = self.find_next_node_in_adjacency_list(node, direction)
-                if distance > 0:
-                    self.adjacency_list[node] = {(next_node, distance, self.map[next_node])}
+                if next_node is not None:
+                    self.adjacency_list[node].add((next_node, distance, self.map[node]))
 
     def find_next_node_in_adjacency_list(self, node, direction):
         """
@@ -329,11 +328,14 @@ class Graph(GraphBluePrint):
         x, y = node
         dx, dy = direction
         distance = 0
-        while 0 <= x + dx < self.map.shape[0] and 0 <= y + dy < self.map.shape[1] and self.map[x + dx, y + dy] != 0:
+        info = {}
+        while 0 <= x < self.map.shape[0] and 0 <= y < self.map.shape[1]:
             x += dx
             y += dy
             distance += 1
-        return (x, y), distance
+            if (x, y) in self.adjacency_list:
+                return (x, y), distance
+        return None, distance
 
 ############ CODE BLOCK 120 ################
 

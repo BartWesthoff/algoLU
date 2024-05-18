@@ -69,7 +69,7 @@ class FloodFillSolver():
         current_node = self.destination
         while current_node is not None:
             path.append(current_node)
-            current_node = self.history.get(current_node)  # Safe access to potentially non-existent keys
+            current_node = self.history.get(current_node)  
         path.reverse()
         return path, len(path) - 1     
     
@@ -80,7 +80,7 @@ class FloodFillSolver():
         It does not have any inputs nor outputs. 
         Hint, use object attributes to store results.
         """
-        while self.queue:
+        while self.queue: # While there are still nodes to visit, in the beginning only the source node
             current_node = self.queue.popleft()
             if current_node == self.destination:
                 return
@@ -180,7 +180,7 @@ class Graph(GraphBluePrint):
             # use adjecency_list_add_node to add the node to the adjacency list
             coordinate = queue.popleft()
             actions = self.neighbour_coordinates(coordinate)
-            self.adjacency_list_add_node(coordinate, actions)
+            self.adjacency_list_add_node(coordinate, set())
             for action in actions:
                 if action not in history:
                     history.add(action)
@@ -212,10 +212,7 @@ class Graph(GraphBluePrint):
             print(f"for {coordinate} is_junction {is_junction}")
         if is_junction:
            self.adjacency_list[coordinate] = actions
-    
-
-        
-                           
+                     
     def neighbour_coordinates(self, coordinate):
         """
         This method returns the next possible actions and is part of the breadth-first search algorithm.
@@ -329,11 +326,11 @@ class Graph(GraphBluePrint):
         x, y = node
         dx, dy = direction
         distance = 0
-        while 0 <= x + dx < self.map.shape[0] and 0 <= y + dy < self.map.shape[1] and self.map[x + dx, y + dy] != 0:
+        while 0 <= x < self.map.shape[0] and 0 <= y < self.map.shape[1] and self.map[x, y] != 0:
             x += dx
             y += dy
             distance += 1
-        return (x, y), distance
+        return (x-dx, y-dy), distance
 
 ############ CODE BLOCK 120 ################
 
@@ -391,7 +388,9 @@ class FloodFillSolverGraph(FloodFillSolver):
         :return: A list with possible next nodes that can be visited from the current node.
         :rtype: list[tuple[int]]  
         """
-        return [n[0] for n in self.graph[node]]
+        next_steps  =[n[0] for n in self.graph[node]]
+        print(f"for coordinate {node} the next steps are {next_steps}")
+        return next_steps
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
