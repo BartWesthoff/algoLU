@@ -206,6 +206,8 @@ class Graph(GraphBluePrint):
         is_above_a_road = self.map[x-1, y] != 0 if x-1 >= 0 else False
         is_left_a_road = self.map[x, y-1] != 0 if y-1 >= 0 else False
         is_right_a_road = self.map[x, y+1] != 0 if y+1 < self.map.shape[1] else False
+
+
         # print(f"for {coordinate} is_below_a_road {is_below_a_road} is_above_a_road {is_above_a_road} is_left_a_road {is_left_a_road} is_right_a_road {is_right_a_road}")
         is_junction = (is_below_a_road or is_above_a_road) and (is_left_a_road or is_right_a_road)
         if DEBUG:
@@ -307,10 +309,12 @@ class Graph(GraphBluePrint):
         """
         for node in self.adjacency_list:
             # use find_next_node_in_adjacency_list to find the next node in the adjacency list
-            for direction in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+            x, y = node
+            directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            for direction in directions:
                 next_node, distance = self.find_next_node_in_adjacency_list(node, direction)
-                if distance > 0:
-                    self.adjacency_list[node] = {(next_node, distance, self.map[next_node])}
+                if next_node is not None:
+                    self.adjacency_list[node].add((next_node, distance, self.map[node]))
 
     def find_next_node_in_adjacency_list(self, node, direction):
         """
@@ -326,11 +330,14 @@ class Graph(GraphBluePrint):
         x, y = node
         dx, dy = direction
         distance = 0
-        while 0 <= x < self.map.shape[0] and 0 <= y < self.map.shape[1] and self.map[x, y] != 0:
+        info = {}
+        while 0 <= x < self.map.shape[0] and 0 <= y < self.map.shape[1]:
             x += dx
             y += dy
             distance += 1
-        return (x-dx, y-dy), distance
+            if (x, y) in self.adjacency_list:
+                return (x, y), distance
+        return None, distance
 
 ############ CODE BLOCK 120 ################
 
@@ -389,8 +396,219 @@ class FloodFillSolverGraph(FloodFillSolver):
         :rtype: list[tuple[int]]  
         """
         next_steps  =[n[0] for n in self.graph[node]]
-        print(f"for coordinate {node} the next steps are {next_steps}")
+        print(f"for coordinate {node} the next steps are {next_steps}, with distances {[n[1] for n in self.graph[node]]}")
         return next_steps
+
+############ CODE BLOCK 130 ################
+
+class BFSSolverShortestPath():
+    """
+    A class instance should at least contain the following attributes after being called:
+        :param priorityqueue: A priority queue that contains all the nodes that need to be visited including the distances it takes to reach these nodes.
+        :type priorityqueue: list[tuple[tuple(int), float]]
+        :param history: A dictionary containing the nodes that will be visited and 
+                        as values the node that lead to this node and
+                        the distance it takes to get to this node.
+        :type history: dict[tuple[int], tuple[tuple[int], int]]
+    """   
+    def __call__(self, graph, source, destination):      
+        """
+        This method gives the shortest route through the graph from the source to the destination node.
+        You start at the source node and the algorithm ends if you reach the destination node, 
+        both nodes should be included in the path.
+        A route consists of a list of nodes (which are coordinates).
+
+        :param graph: The graph that represents the map.
+        :type graph: Graph
+        :param source: The node where the path starts
+        :type source: tuple[int] 
+        :param destination: The node where the path ends
+        :type destination: tuple[int]
+        :param vehicle_speed: The maximum speed of the vehicle.
+        :type vehicle_speed: float
+        :return: The shortest route and the time it takes. The route consists of a list of nodes.
+        :rtype: list[tuple[int]], float
+        """       
+        self.priorityqueue = [(source, 0)]
+        self.history = {source: (None, 0)}
+        self.destination = destination
+        self.graph = graph
+        self.main_loop()
+        return self.find_path()
+
+    def find_path(self):
+        """
+        This method finds the shortest paths between the source node and the destination node.
+        It also returns the length of the path. 
+        
+        Note, that going from one node to the next has a length of 1.
+
+        :return: A path that is the optimal route from source to destination and its length.
+        :rtype: list[tuple[int]], float
+        """
+        if self.destination not in self.history:
+            return [], 0
+        path = []
+        current_node = self.destination
+        while current_node is not None:
+            path.append(current_node)
+            current_node, _ = self.history.get(current_node)  
+        path.reverse()
+        return path, self.history[self.destination][1]  
+
+    def main_loop(self):
+        """
+        This method contains the logic of the flood-fill algorithm for the shortest path problem.
+
+        It does not have any inputs nor outputs. 
+        Hint, use object attributes to store results.
+        """
+        while self.priorityqueue:
+            current_node, current_distance = self.priorityqueue.pop(0)
+            if current_node == self.destination:
+                return
+            for new_node, distance, speed_limit in self.graph[current_node]:
+                self.step(current_node, new_node, distance, speed_limit)
+
+    def base_case(self, node):
+        """
+        This method checks if the base case is reached.
+
+        :param node: The current node
+        :type node: tuple[int]
+        :return: Returns True if the base case is reached.
+        :rtype: bool
+        """
+        return node == self.destination
+
+    def new_cost(self, previous_node, distance, speed_limit):
+        """
+        This is a helper method that calculates the new cost to go from the previous node to
+        a new node with a distance and speed_limit between the previous node and new node.
+
+        For now, speed_limit can be ignored.
+
+        :param previous_node: The previous node that is the fastest way to get to the new node.
+        :type previous_node: tuple[int]
+        :param distance: The distance between the node and new_node
+        :type distance: int
+        :param speed_limit: The speed limit on the road from node to new_node. 
+        :type speed_limit: float
+        :return: The cost to reach the node.
+        :rtype: float
+        """
+        if previous_node is None:
+            return distance
+        return self.history[previous_node][1] + distance
+
+    def step(self, node, new_node, distance, speed_limit):
+        """
+        One step in the BFS algorithm. For now, speed_limit can be ignored.
+
+        :param node: The current node
+        :type node: tuple[int]
+        :param new_node: The next node that can be visited from the current node
+        :type new_node: tuple[int]
+        :param distance: The distance between the node and new_node
+        :type distance: int
+        :param speed_limit: The speed limit on the road from node to new_node. 
+        :type speed_limit: float
+        """
+        new_cost = self.new_cost(node, distance, speed_limit)
+        if new_node not in self.history or new_cost < self.history[new_node][1]:
+            self.priorityqueue.append((new_node, new_cost))
+            self.history[new_node] = (node, new_cost)
+    
+    def next_step(self, node):
+        """
+        This method returns the next possible actions.
+
+        :param node: The current node
+        :type node: tuple[int]
+        :return: A list with possible next nodes that can be visited from the current node.
+        :rtype: list[tuple[int]]  
+        """
+        return [n[0] for n in self.graph[node]]
+
+############ CODE BLOCK 200 ################
+
+class BFSSolverFastestPath(BFSSolverShortestPath):
+    """
+    A class instance should at least contain the following attributes after being called:
+        :param priorityqueue: A priority queue that contains all the nodes that need to be visited 
+                              including the time it takes to reach these nodes.
+        :type priorityqueue: list[tuple[tuple[int], float]]
+        :param history: A dictionary containing the nodes that will be visited and 
+                        as values the node that lead to this node and
+                        the time it takes to get to this node.
+        :type history: dict[tuple[int], tuple[tuple[int], float]]
+    """   
+    def __call__(self, graph, source, destination, vehicle_speed):      
+        """
+        This method gives a fastest route through the grid from source to destination.
+
+        This is the same as the `__call__` method from `BFSSolverShortestPath` except that 
+        we need to store the vehicle speed. 
+        
+        Here, you can see how we can overwrite the `__call__` method but 
+        still use the `__call__` method of BFSSolverShortestPath using `super`.
+        """
+        self.vehicle_speed = vehicle_speed
+        return super(BFSSolverFastestPath, self).__call__(graph, source, destination)
+
+    def new_cost(self, previous_node, distance, speed_limit):
+        """
+        This is a helper method that calculates the new cost to go from the previous node to
+        a new node with a distance and speed_limit between the previous node and new node.
+
+        Use the `speed_limit` and `vehicle_speed` to determine the time/cost it takes to go to
+        the new node from the previous_node and add the time it took to reach the previous_node to it..
+
+        :param previous_node: The previous node that is the fastest way to get to the new node.
+        :type previous_node: tuple[int]
+        :param distance: The distance between the node and new_node
+        :type distance: int
+        :param speed_limit: The speed limit on the road from node to new_node. 
+        :type speed_limit: float
+        :return: The cost to reach the node.
+        :rtype: float
+        """
+        if previous_node is None:
+            return distance / self.vehicle_speed
+        return self.history[previous_node][1] + distance / min(speed_limit, self.vehicle_speed)
+
+############ CODE BLOCK 210 ################
+
+def coordinate_to_node(map_, graph, coordinate):
+    """
+    This function finds a path from a coordinate to its closest nodes.
+    A closest node is defined as the first node you encounter if you go a certain direction.
+    This means that unless the coordinate is a node, you will need to find two closest nodes.
+    If the coordinate is a node then return a list with only the coordinate itself.
+
+    :param map_: The map of the graph
+    :type map_: Map
+    :param graph: A Graph of the map
+    :type graph: Graph
+    :param coordinate: The coordinate from which we want to find the closest node in the graph
+    :type coordinate: tuple[int]
+    :return: This returns a list of closest nodes which contains either 1 or 2 nodes.
+    :rtype: list[tuple[int]]
+    """
+    nodes = []
+    x, y = coordinate
+    if coordinate in graph:
+        return [coordinate]
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    for direction in directions:
+        nx, ny = x, y
+        while 0 <= nx < map_.shape[0] and 0 <= ny < map_.shape[1]:
+            nx += direction[0]
+            ny += direction[1]
+            if (nx, ny) in graph:
+                nodes.append((nx, ny))
+                break
+    return nodes
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
