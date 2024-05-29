@@ -178,7 +178,7 @@ class Graph(GraphBluePrint):
         history = {self.start}
         while queue:
             # use adjecency_list_add_node to add the node to the adjacency list
-            coordinate = queue.popleft()
+            coordinate = queue.pop()
             actions = self.neighbour_coordinates(coordinate)
             self.adjacency_list_add_node(coordinate, set())
             for action in actions:
@@ -202,18 +202,23 @@ class Graph(GraphBluePrint):
         """
         directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
         x, y = coordinate
-        is_below_a_road = self.map[x+1, y] != 0 if x+1 < self.map.shape[0] else False
-        is_above_a_road = self.map[x-1, y] != 0 if x-1 >= 0 else False
-        is_left_a_road = self.map[x, y-1] != 0 if y-1 >= 0 else False
-        is_right_a_road = self.map[x, y+1] != 0 if y+1 < self.map.shape[1] else False
-
+        is_below_a_road = x+1 < self.map.shape[0] and self.map[x+1, y] != 0
+        is_right_a_road = y+1 < self.map.shape[1] and self.map[x, y+1] != 0
+        is_above_a_road = x-1 >= 0 and self.map[x-1, y] != 0
+        is_left_a_road =  y-1 >= 0 and self.map[x, y-1] != 0
+   
 
         # print(f"for {coordinate} is_below_a_road {is_below_a_road} is_above_a_road {is_above_a_road} is_left_a_road {is_left_a_road} is_right_a_road {is_right_a_road}")
         is_junction = (is_below_a_road or is_above_a_road) and (is_left_a_road or is_right_a_road)
+        # dead end if the coordinate is only connected to one road
+        is_dead_end = sum([is_below_a_road, is_above_a_road, is_left_a_road, is_right_a_road]) == 1
         if DEBUG:
             print(f"for {coordinate} is_junction {is_junction}")
-        if is_junction:
-           self.adjacency_list[coordinate] = actions
+            if is_dead_end:
+                print(f"for {coordinate} is_dead_end {is_dead_end}")
+                print(f"below is {is_below_a_road} above is {is_above_a_road} left is {is_left_a_road} right is {is_right_a_road}")
+        if is_junction or is_dead_end:
+            self.adjacency_list[coordinate] = actions
                      
     def neighbour_coordinates(self, coordinate):
         """
@@ -372,19 +377,7 @@ class FloodFillSolverGraph(FloodFillSolver):
         self.graph = graph
         self.destination = destination
         self.main_loop()
-        return self.find_path()
-
-    # def find_path(self):
-    #     """
-    #     This method finds the shortest paths between the source node and the destination node.
-    #     It also returns the length of the path. 
-        
-    #     Note, that going from one node to the next has a length of 1.
-
-    #     :return: A path that is the optimal route from source to destination and its length.
-    #     :rtype: list[tuple[int]], float
-    #     """
-    #     raise NotImplementedError("Please complete this method")       
+        return self.find_path()    
 
     def next_step(self, node):
         """
@@ -447,14 +440,15 @@ class BFSSolverShortestPath():
         :rtype: list[tuple[int]], float
         """
         if self.destination not in self.history:
-            return [], 0
+                return [], 0.0  # Return length as float
         path = []
         current_node = self.destination
         while current_node is not None:
             path.append(current_node)
             current_node, _ = self.history.get(current_node)  
         path.reverse()
-        return path, self.history[self.destination][1]  
+        # Return length as float
+        return path, round((self.history[self.destination][1]  ), 7) 
 
     def main_loop(self):
         """

@@ -178,7 +178,7 @@ class Graph(GraphBluePrint):
         history = {self.start}
         while queue:
             # use adjecency_list_add_node to add the node to the adjacency list
-            coordinate = queue.popleft()
+            coordinate = queue.pop()
             actions = self.neighbour_coordinates(coordinate)
             self.adjacency_list_add_node(coordinate, set())
             for action in actions:
@@ -203,16 +203,22 @@ class Graph(GraphBluePrint):
         directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
         x, y = coordinate
         is_below_a_road = x+1 < self.map.shape[0] and self.map[x+1, y] != 0
-        is_above_a_road = x-1 >= 0 and self.map[x-1, y] != 0
-        is_left_a_road = y-1 >= 0 and self.map[x, y-1] != 0
         is_right_a_road = y+1 < self.map.shape[1] and self.map[x, y+1] != 0
+        is_above_a_road = x-1 >= 0 and self.map[x-1, y] != 0
+        is_left_a_road =  y-1 >= 0 and self.map[x, y-1] != 0
+   
 
         # print(f"for {coordinate} is_below_a_road {is_below_a_road} is_above_a_road {is_above_a_road} is_left_a_road {is_left_a_road} is_right_a_road {is_right_a_road}")
         is_junction = (is_below_a_road or is_above_a_road) and (is_left_a_road or is_right_a_road)
+        # dead end if the coordinate is only connected to one road
+        is_dead_end = sum([is_below_a_road, is_above_a_road, is_left_a_road, is_right_a_road]) == 1
         if DEBUG:
             print(f"for {coordinate} is_junction {is_junction}")
-        if is_junction:
-           self.adjacency_list[coordinate] = actions
+            if is_dead_end:
+                print(f"for {coordinate} is_dead_end {is_dead_end}")
+                print(f"below is {is_below_a_road} above is {is_above_a_road} left is {is_left_a_road} right is {is_right_a_road}")
+        if is_junction or is_dead_end:
+            self.adjacency_list[coordinate] = actions
                      
     def neighbour_coordinates(self, coordinate):
         """
@@ -371,19 +377,7 @@ class FloodFillSolverGraph(FloodFillSolver):
         self.graph = graph
         self.destination = destination
         self.main_loop()
-        return self.find_path()
-
-    # def find_path(self):
-    #     """
-    #     This method finds the shortest paths between the source node and the destination node.
-    #     It also returns the length of the path. 
-        
-    #     Note, that going from one node to the next has a length of 1.
-
-    #     :return: A path that is the optimal route from source to destination and its length.
-    #     :rtype: list[tuple[int]], float
-    #     """
-    #     raise NotImplementedError("Please complete this method")       
+        return self.find_path()    
 
     def next_step(self, node):
         """
@@ -446,14 +440,15 @@ class BFSSolverShortestPath():
         :rtype: list[tuple[int]], float
         """
         if self.destination not in self.history:
-            return [], 0
+                return [], 0.0  # Return length as float
         path = []
         current_node = self.destination
         while current_node is not None:
             path.append(current_node)
             current_node, _ = self.history.get(current_node)  
         path.reverse()
-        return path, self.history[self.destination][1]  
+        # Return length as float
+        return path, self.history[self.destination][1]
 
     def main_loop(self):
         """
@@ -620,9 +615,6 @@ def create_country_graphs(map_):
     :return: A list of graphs
     :rtype: list[Graph]
     """
-    # Import the Graph class (assuming it is available)
-
-    # Get the highway map
     highway_map = map_.get_highway_map()
     
     # Initialize the highway graph
@@ -630,9 +622,15 @@ def create_country_graphs(map_):
     
     # Get the individual city maps
     city_grids = map_.city_grids
+    city_corners = map_.city_corners
     
     # Initialize the city graphs
-    city_graphs = [Graph(city_grid) for city_grid in city_grids]
+    city_graphs = []
+    for city_grid, city_corner in zip(city_grids, city_corners):
+        # Adjust city coordinates to the global map's coordinates
+        city_graph = Graph(city_grid)
+        city_graph.adjacency_list = {tuple(np.array(node) + np.array(city_corner)): edges for node, edges in city_graph.adjacency_list.items()}
+        city_graphs.append(city_graph)
     
     # Combine the highway graph and city graphs into a single list
     all_graphs = [highway_graph] + city_graphs
@@ -684,8 +682,9 @@ class BFSSolverMultipleFastestPaths(BFSSolverFastestPath):
         self.destinations = destinations
         self.destination_nodes = [dest[0] for dest in destinations]
         self.found_destinations = []
-
-        raise NotImplementedError("Please complete this method")       
+        self.vehicle_speed = vehicle_speed
+        self.graph = graph
+        return self.find_n_paths()
 
     def find_n_paths(self):
         """
@@ -700,7 +699,26 @@ class BFSSolverMultipleFastestPaths(BFSSolverFastestPath):
         :return: A list of the n fastest paths and time they take, sorted from fastest to slowest 
         :rtype: list[tuple[path, float]], where path is a fictional data type consisting of a list[tuple[int]]
         """
-        raise NotImplementedError("Please complete this method")       
+        paths = []
+        # check if current node is in graph
+        if not any([source in self.graph for source, _ in self.priorityqueue]):
+            return []
+        while len(self.found_destinations) < self.find_at_most and self.priorityqueue:
+            current_node, current_time = self.priorityqueue.pop(0)
+            if self.base_case(current_node):
+                self.found_destinations.append(current_node)
+                self.destination = current_node
+                paths.append(self.find_path())
+                if len(self.found_destinations) == self.find_at_most:
+                    break
+            # check if current node in graph
+            if current_node in self.graph:
+
+                for new_node, distance, speed_limit in self.graph[current_node]:
+                    self.step(current_node, new_node, distance, speed_limit)
+            else:
+                print(f"current node {current_node} not in graph")
+        return paths
         
     def base_case(self, node):
         """
@@ -712,7 +730,83 @@ class BFSSolverMultipleFastestPaths(BFSSolverFastestPath):
         :return: Returns True if the base case is reached.
         :rtype: bool
         """
+        return node in self.destination_nodes
+
+############ CODE BLOCK 235 ################
+
+class BFSSolverFastestPathMD(BFSSolverFastestPath):
+    def __call__(self, graph, source, destinations, vehicle_speed):      
+        """
+        This method is functionally no different than the call method of BFSSolverFastestPath
+        except for what `destination` is.
+
+        See for an explanation of all arguments `BFSSolverFastestPath`.
+        
+        :param destinations: The nodes where the path ends.
+        :type destinations: list[tuple[int]]
+        """
+        self.priorityqueue = [(source, 0)]
+        self.history = {source: (None, 0)}
+        self.destinations = destinations
+        self.destination = None
+        self.vehicle_speed = vehicle_speed
+
+        raise NotImplementedError("Please complete this method")       
+
+    def base_case(self, node):
+        """
+        This method checks if the base case is reached.
+
+        :param node: The current node
+        :type node: tuple[int]
+        :return: returns True if the base case is reached.
+        :rtype: bool
+        """
         raise NotImplementedError("Please complete this method")
+
+############ CODE BLOCK 300 ################
+
+def path_length(coordinate, closest_nodes, map_, vehicle_speed):
+    return [(node, (abs(node[0] - coordinate[0]) + abs(node[1] - coordinate[1])) / min(vehicle_speed, map_[coordinate])) for node in closest_nodes] 
+
+def find_path(coordinate_A, coordinate_B, map_, vehicle_speed, find_at_most=3):
+    """
+    Find the optimal path according to the divide and conquer strategy from coordinate A to coordinate B.
+
+    See hints and rules above on how to do this.
+
+    :param coordinate_A: The start coordinate
+    :type coordinate_A: tuple[int]
+    :param coordinate_B: The end coordinate
+    :type coordinate_B: tuple[int]
+    :param map_: The map on which the path needs to be found
+    :type map_: Map
+    :param vehicle_speed: The maximum vehicle speed
+    :type vehicle_speed: float
+    :param find_at_most: The number of routes to find for each path finding algorithm, defaults to 3. 
+                         Note, that this is only needed if you did 2.3.
+    :type find_at_most: int, optional
+    :return: The path between coordinate_A and coordinate_B. Also, return the cost.
+    :rtype: list[tuple[int]], float
+    """
+    graph = Graph(map_)
+    closest_nodes_A = coordinate_to_node(map_, graph, coordinate_A)
+    closest_nodes_B = coordinate_to_node(map_, graph, coordinate_B)
+    paths_cost = []
+    # using BFSSolverMultipleFastestPaths
+    if len(closest_nodes_A) > 1 or len(closest_nodes_B) > 1:
+        sources = path_length(coordinate_A, closest_nodes_A, map_, vehicle_speed)
+        destinations = path_length(coordinate_B, closest_nodes_B, map_, vehicle_speed)
+        solver = BFSSolverMultipleFastestPaths(find_at_most)
+        paths = solver(graph, sources, destinations, vehicle_speed)
+        for path, cost in paths:
+            paths_cost.append((path, cost))
+    # using BFSSolverFastestPath
+    else:
+        solver = BFSSolverFastestPath()
+        path, cost = solver(graph, closest_nodes_A[0], closest_nodes_B[0], vehicle_speed)
+        paths_cost.append((path, cost))
+    return min(paths_cost, key=lambda x: x[1])
 
 
 ############ END OF CODE BLOCKS, START SCRIPT BELOW! ################
